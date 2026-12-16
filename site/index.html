@@ -92,16 +92,28 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color
 footer p{max-width:80ch}
 footer summary{cursor:pointer;font-weight:600;color:var(--ink)}
 footer ul{padding-left:18px}
+footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.src-list{font-size:13px;line-height:1.7}
 </style>
 <footer><div class="w">
-  <p>Z-skorları her göstergenin son 2 yılına göre hesaplanır ve ±3 ile sınırlanır. CME priminin kaynağı grafiğin altında yazar: Velo anahtarı tanımlıysa CME ön ay kontratı ile Coinbase spot (21:00 UTC), değilse Yahoo Finance'in sürekli ön ay serisinden yaklaşık hesap. ETF akış verisi Farside Investors'tan alınır. Yatırım tavsiyesi değildir.</p>
+  <p>Z-skorları her göstergenin son 2 yılına göre hesaplanır ve ±3 ile sınırlanır. Ücretsiz, ticari olmayan, bilgilendirme amaçlı bir sayfadır; yatırım tavsiyesi değildir.</p>
+  <p class="src-list"><b>Veri kaynakları.</b>
+    Getiri eğrisi, reel faiz ve Hazine Genel Hesabı: <a href="https://home.treasury.gov/">ABD Hazinesi</a>.
+    Fed bilançosu (H.4.1) ve geniş dolar endeksi (H.10): <a href="https://www.federalreserve.gov/">Federal Reserve Board</a>.
+    Ters repo: <a href="https://www.newyorkfed.org/">Federal Reserve Bank of New York</a>.
+    BTC fiyatı, piyasa değeri ve MVRV: <a href="https://coinmetrics.io/">Coin Metrics</a> (Community Data, CC BY-NC 4.0).
+    Stablecoin arzı: <a href="https://defillama.com/">DefiLlama</a>.
+    Spot BTC ETF akışları: <a href="https://farside.co.uk/">Farside Investors</a>.
+    Perp funding ve DVOL: <a href="https://www.deribit.com/">Deribit</a>.
+    CME primi: grafiğin altında belirtilen kaynak.
+    Veriler kaynaklardaki hâlleriyle alınır; doğruluğu garanti edilmez.</p>
   <details id="errs" hidden><summary>Veri uyarıları</summary><ul id="errlist"></ul></details>
 </div></footer>
 
 <script>
 {
 const $ = s => document.querySelector(s);
-const CARDS = ["curve","basis_ann","basis_3y","basis_cm3_3m","etf_5d","etf_cum","stable_mom","netliq","netliq_13w","hy","real10","usd","funding","dvol","cbprem","ssr","mvrv"];
+const CARDS = ["curve","basis_ann","basis_3y","basis_cm3_3m","etf_5d","etf_cum","stable_mom","netliq","netliq_13w","real10","usd","funding","dvol","ssr","mvrv"];
 const OVERLAY = {basis_3y:["basis_3m"], basis_ann:["basis_raw"], basis_cm3_3m:["basis_cm3"], etf_5d:["etf"]};
 const BARS = new Set(["etf"]);
 const DP = {etf:1, etf_5d:0, etf_cum:1, netliq:2, usd:1, dvol:1, ssr:1, mvrv:2, netliq_13w:0, btc:0};
