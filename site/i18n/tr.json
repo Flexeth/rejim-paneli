@@ -1,6 +1,6 @@
 {
   "nav": {
-    "intelligence": "İstihbarat",
+    "intelligence": "Panel",
     "probabilities": "Olasılıklar",
     "research": "Araştırma Lab",
     "ledger": "Defter"
@@ -95,8 +95,7 @@
     "second": "İkinci yarı",
     "bandCoverage": "Bant kapsaması",
     "nEff": "Etkin örneklem",
-    "noPowerText": "Bu ufukta model, basit benchmark karşısında tutarlı tahmin becerisi göstermiyor. Olasılık dağılımını bağlam olarak okuyun.",
-    "scoreInterpretation": "Düşük Brier ve RPS daha iyi tahmin demektir. İki yarının yakın olması, sonucun tek bir döneme dayanmadığını gösterir."
+    "noPowerText": "Bu ufukta model, basit benchmark karşısında tutarlı tahmin becerisi göstermiyor. Olasılık dağılımını bağlam olarak okuyun."
   },
   "research": {
     "eyebrow": "Metodoloji ve model denetimi",

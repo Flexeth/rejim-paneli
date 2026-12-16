@@ -1,6 +1,6 @@
 {
   "nav": {
-    "intelligence": "Intelligence",
+    "intelligence": "Panel",
     "probabilities": "Probabilities",
     "research": "Research Lab",
     "ledger": "Ledger"
@@ -95,8 +95,7 @@
     "second": "Second half",
     "bandCoverage": "Band coverage",
     "nEff": "Effective sample",
-    "noPowerText": "At this horizon the model has not shown consistent predictive skill against a simple benchmark. Read the distribution as context.",
-    "scoreInterpretation": "Lower Brier and RPS mean better forecasts. Similar scores in both halves show the result does not rest on a single period."
+    "noPowerText": "At this horizon the model has not shown consistent predictive skill against a simple benchmark. Read the distribution as context."
   },
   "research": {
     "eyebrow": "Methodology and model review",
