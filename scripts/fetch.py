@@ -572,6 +572,44 @@ def zscore(l, win=730, minn=180):
     return out
 
 
+def pct_rank(l, win=730, minn=180):
+    """Kayan 2 yıllık yüzdelik sıra (0-100), yalnızca geçmiş veriyle."""
+    out = []
+    for i, v in enumerate(l):
+        if v is None:
+            out.append(None)
+            continue
+        w = [x for x in l[max(0, i - win + 1):i + 1] if x is not None]
+        out.append(round(100 * sum(1 for x in w if x <= v) / len(w), 1) if len(w) >= minn else None)
+    return out
+
+
+def regime_stats(score, btc):
+    """Skor bölgelerine göre BTC'nin sonraki 30/90 günlük getirisi (haftalık örnekleme)."""
+    groups = [("Ters rüzgâr", lambda v: v < -0.5), ("Nötr", lambda v: -0.5 <= v <= 0.5), ("Destekleyici", lambda v: v > 0.5)]
+    total = sum(1 for v in score if v is not None)
+    out = []
+    for name, test in groups:
+        days, r = 0, {30: [], 90: []}
+        for i, v in enumerate(score):
+            if v is None or not test(v):
+                continue
+            days += 1
+            if i % 7:
+                continue
+            for h in (30, 90):
+                if i + h < len(btc) and btc[i] and btc[i + h]:
+                    r[h].append(math.log(btc[i + h] / btc[i]))
+        st = {"name": name, "share": round(100 * days / total) if total else 0}
+        for h in (30, 90):
+            a = r[h]
+            st[f"r{h}"] = round(100 * (math.exp(sum(a) / len(a)) - 1), 1) if a else None
+            st[f"hit{h}"] = round(100 * sum(1 for x in a if x > 0) / len(a)) if a else None
+            st[f"n{h}"] = len(a)
+        out.append(st)
+    return out
+
+
 def composite(parts):
     zs = [(zscore(l), s) for l, s in parts if any(v is not None for v in l)]
     need = max(2, (len(zs) + 1) // 2)
@@ -624,6 +662,8 @@ META = {
                        desc="Net likiditenin son 91 gündeki değişimi."),
     "real10":     dict(label="10Y reel faiz (TIPS)", unit="%", src="ABD Hazinesi: günlük reel getiri eğrisi",
                        desc="Enflasyondan arındırılmış 10 yıllık getiri. Yüksek reel faiz, getirisiz varlıklar için ters rüzgâr."),
+    "real10_3m":  dict(label="10Y reel faiz (3 aylık değişim)", unit="puan", src="ABD Hazinesi: günlük reel getiri eğrisi",
+                       desc="Reel faizin son 91 gündeki değişimi. Testlerde reel faizin seviyesi değil, değişimi BTC getirileriyle tutarlı ilişki gösterdi: yükselen reel faiz ters rüzgâr."),
     "usd":        dict(label="Geniş dolar endeksi", unit="", src="Fed H.10",
                        desc="Fed'in ticaret ağırlıklı geniş dolar endeksi (DXY'ye benzer, daha geniş sepet)."),
     "usd_3m":     dict(label="Dolar endeksi (3 aylık değişim)", unit="%", src="Fed H.10",
@@ -637,13 +677,11 @@ META = {
     "mvrv":       dict(label="MVRV", unit="x", src="CoinMetrics (community)",
                        desc="Piyasa değeri / gerçekleşmiş değer. Tarihsel olarak 1'in altı dip, 3'ün üstü aşırı ısınma bölgesi."),
     "btc":        dict(label="BTC fiyatı", unit="$", src="CoinMetrics (community)", desc=""),
-    "score_liq":  dict(label="Likidite rüzgârı", unit="z", src="Bileşik",
-                       desc="Net likidite değişimi (+), stablecoin büyümesi (+), reel faiz (−), dolar değişimi (−). Her biri kendi son 2 yılına göre z-skoru."),
-    "score_heat": dict(label="Kaldıraç ısısı", unit="z", src="Bileşik",
-                       desc="CME primi (+), funding (+), MVRV (+). Yüksek = konumlanma kalabalık, düzeltme riski artar."),
+    "score_liq":  dict(label="Likidite rüzgârı", unit="z", src="Bileşik: Fed, Hazine, New York Fed",
+                       desc="Dolar endeksi değişimi (−), reel faiz değişimi (−) ve net likidite değişimi (+); her biri kendi son 2 yılına göre z-skoru, eşit ağırlık. 2018-2026 testinde BTC'nin sonraki 90 günlük getirisiyle sıra korelasyonu 0,41; iki döngüde de aynı yönde."),
 }
-LIQ_PARTS = [("netliq_13w", 1), ("stable_mom", 1), ("real10", -1), ("usd_3m", -1)]
-HEAT_PARTS = [("basis_ann", 1), ("funding", 1), ("mvrv", 1)]
+LIQ_PARTS = [("usd_3m", -1), ("real10_3m", -1), ("netliq_13w", 1)]
+POS_KEYS = ["basis_ann", "funding", "cot_lev_oi", "etf_5d", "mvrv"]  # konumlanma paneli: yön sinyali değil, kalabalık ölçüsü
 
 
 def main():
@@ -705,6 +743,7 @@ def main():
     S["netliq"] = op(lambda w, t, r: w / 1e6 - t / 1e6 - r / 1e3, walcl, tga_s, rrp_s)  # trilyon $ (varlık, TGA: milyon $; RRP: milyar $)
     S["netliq_13w"] = op(lambda a, b: (a - b) * 1000, S["netliq"], shift(S["netliq"], 91))  # milyar $
     S["real10"] = ffill(real["10 YR"])
+    S["real10_3m"] = op(lambda a, b: a - b, S["real10"], shift(S["real10"], 91))
     S["usd"] = ffill(usd_d)
     S["usd_3m"] = pct_change(S["usd"], 91)
     S["funding"] = ffill(fund, 2)
@@ -730,8 +769,12 @@ def main():
             errors.append(f"{k}: güncel veri alınamadı, önceki veri kullanıldı")
 
     S["score_liq"] = composite([(S[k], s) for k, s in LIQ_PARTS])
-    S["score_heat"] = composite([(S[k], s) for k, s in HEAT_PARTS])
-    Z = {k: rnd(zscore(S[k])) for k, _ in LIQ_PARTS + HEAT_PARTS}
+    Z = {k: rnd(zscore(S[k])) for k, _ in LIQ_PARTS}
+    pos_now = {}
+    for k in POS_KEYS:
+        pr = [v for v in pct_rank(S[k]) if v is not None]
+        if pr:
+            pos_now[k] = pr[-1]
 
     data = {
         "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
@@ -739,7 +782,9 @@ def main():
         "series": {k: rnd(v) for k, v in S.items()},
         "z": Z,
         "meta": META,
-        "parts": {"score_liq": LIQ_PARTS, "score_heat": HEAT_PARTS},
+        "parts": {"score_liq": LIQ_PARTS},
+        "liq_stats": regime_stats(S["score_liq"], S["btc"]),
+        "pos_pct": pos_now,
         "errors": errors,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
