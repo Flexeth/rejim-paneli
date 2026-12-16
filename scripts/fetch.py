@@ -27,7 +27,6 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; btc-rejim-paneli/1.0)"}
 BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
            "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-GB,en;q=0.9"}
 VELO_KEY = os.environ.get("VELO_API_KEY", "").strip()
-FRED_KEY = os.environ.get("FRED_API_KEY", "").strip()
 DEAD = set()  # yanıt vermeyen sunucular: tekrar tekrar beklememek için atlanır
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "site", "data", "data.json")
@@ -86,32 +85,118 @@ def safe(name, fn):
 
 
 # ---------------------------------------------------------------- kaynaklar
-def fred(sid):
-    if FRED_KEY:  # resmi API (ücretsiz anahtar), bulut sunucularından güvenilir
-        j = getj(f"https://api.stlouisfed.org/fred/series/observations?series_id={sid}&api_key={FRED_KEY}"
-                 f"&file_type=json&observation_start={START.isoformat()}")
-        out = {}
-        for o in j.get("observations", []):
+# ---------------------------------------------------------------- resmi ABD kaynakları (kamu malı)
+TREAS = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
+         "{y}/all?type={t}&field_tdr_date_value={y}&page&_format=csv")
+
+
+def treasury(kind, cols):
+    """ABD Hazinesi günlük getiri eğrisi. kind: daily_treasury_yield_curve | daily_treasury_real_yield_curve"""
+    out = {c: {} for c in cols}
+    for y in range(START.year, TODAY.year + 1):
+        for r in csv.DictReader(io.StringIO(get(TREAS.format(y=y, t=kind)))):
             try:
-                out[o["date"]] = float(o["value"])
+                d = dt.datetime.strptime(r["Date"], "%m/%d/%Y").date().isoformat()
             except (KeyError, ValueError):
-                pass
-        if out:
-            return out
-        raise RuntimeError(f"FRED API {sid}: boş yanıt")
-    txt = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={START.isoformat()}")
-    rows = csv.reader(io.StringIO(txt))
-    next(rows)
-    out = {}
-    for r in rows:
-        if len(r) >= 2:
-            try:
-                out[r[0][:10]] = float(r[1])
-            except ValueError:
-                pass  # FRED eksik değeri "." yazar
-    if not out:
-        raise RuntimeError(f"FRED {sid}: boş yanıt")
+                continue
+            for c in cols:
+                try:
+                    out[c][d] = float(r[c])
+                except (KeyError, TypeError, ValueError):
+                    pass
+    if not all(out.values()):
+        raise RuntimeError(f"Hazine {kind}: eksik sütun {[c for c in cols if not out[c]]}")
     return out
+
+
+def tga():
+    """Hazine Genel Hesabı kapanış bakiyesi (milyon $), Daily Treasury Statement."""
+    base = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance"
+    out, page = {}, 1
+    while True:
+        j = getj(f"{base}?filter=record_date:gte:{START.isoformat()}"
+                 "&fields=record_date,account_type,open_today_bal,close_today_bal"
+                 f"&page%5Bsize%5D=10000&page%5Bnumber%5D={page}")
+        for r in j.get("data", []):
+            at = r.get("account_type")
+            if at == "Treasury General Account (TGA) Closing Balance":  # Nisan 2022 sonrası biçim
+                v = r.get("open_today_bal")
+            elif at == "Treasury General Account (TGA)":  # öncesi
+                v = r.get("close_today_bal")
+            else:
+                continue
+            try:
+                out[r["record_date"]] = float(v)
+            except (TypeError, ValueError):
+                pass
+        if page >= int(j.get("meta", {}).get("total-pages", 1)):
+            break
+        page += 1
+    if not out:
+        raise RuntimeError("TGA: veri yok")
+    return out
+
+
+def rrp():
+    """New York Fed ters repo (ON RRP) kabul edilen toplam tutar (milyar $)."""
+    out, s = {}, START
+    while s <= TODAY:
+        e = min(s + dt.timedelta(days=365), TODAY)
+        j = getj("https://markets.newyorkfed.org/api/rp/reverserepo/propositions/search.json"
+                 f"?startDate={s.isoformat()}&endDate={e.isoformat()}")
+        for o in j.get("repo", {}).get("operations", []):
+            d, a = o.get("operationDate"), o.get("totalAmtAccepted")
+            if d and a is not None:
+                out[d] = out.get(d, 0) + a / 1e9
+        s = e + dt.timedelta(days=1)
+    if not out:
+        raise RuntimeError("RRP: veri yok")
+    return out
+
+
+FED = "https://www.federalreserve.gov/datadownload/"
+
+
+def _ddp(rel, pkg, pattern, lastobs):
+    txt = get(f"{FED}Output.aspx?rel={rel}&series={pkg}&lastobs={lastobs}&from=&to="
+              "&filetype=csv&label=include&layout=seriescolumn&type=package")
+    rows = list(csv.reader(io.StringIO(txt)))
+    if not rows:
+        raise RuntimeError("boş yanıt")
+    i = next(k for k, x in enumerate(rows[0]) if re.search(pattern, x))
+    first = next(n for n, r in enumerate(rows) if r and r[0] == "Time Period") + 1
+    out = {}
+    for r in rows[first:]:
+        try:
+            out[r[0]] = float(r[i])
+        except (IndexError, ValueError):
+            pass  # "ND" = veri yok
+    if not out:
+        raise RuntimeError("seri boş")
+    return out
+
+
+def fed_series(rel, pkg, pattern, lastobs):
+    """Fed Data Download Program. Paket kimliği değişirse Choose sayfasından yenisini bulur."""
+    try:
+        return _ddp(rel, pkg, pattern, lastobs)
+    except (RuntimeError, StopIteration):
+        pass
+    for h in dict.fromkeys(re.findall(r"series=([0-9a-f]{32})", get(f"{FED}Choose.aspx?rel={rel}"))):
+        try:
+            return _ddp(rel, h, pattern, lastobs)
+        except (RuntimeError, StopIteration):
+            time.sleep(1)
+    raise RuntimeError(f"Fed {rel}: '{pattern}' serisi bulunamadı")
+
+
+def fed_assets():  # milyon $, haftalık (FRED WALCL ile aynı seri)
+    return fed_series("H41", "ccfdc0c8cb86be87af324da79a6f8826",
+                      r"Total assets \(Less eliminations from consolidation\): Wednesday level", 300)
+
+
+def dollar_index():  # Geniş dolar endeksi, günlük (FRED DTWEXBGS ile aynı seri)
+    return fed_series("H10", "122e3bcb627e8e53f1bf72a1a09cfb81", r"Broad Dollar Index -- Nominal, Daily", 1500)
 
 
 def yahoo(sym, query):
@@ -412,25 +497,6 @@ def coinmetrics():
     return res
 
 
-def coinbase_premium():
-    cb = {}
-    end = TODAY + dt.timedelta(days=1)
-    for _ in range(3):
-        st = end - dt.timedelta(days=299)
-        rows = getj("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400"
-                    f"&start={st.isoformat()}T00:00:00Z&end={end.isoformat()}T00:00:00Z")
-        for r in rows:
-            cb[day(r[0])] = float(r[4])
-        end = st
-    bn = {}
-    for r in getj("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"):
-        bn[day(r[0] / 1000)] = float(r[4])
-    out = {k: (cb[k] / bn[k] - 1) * 100 for k in cb.keys() & bn.keys()}
-    if not out:
-        raise RuntimeError("Coinbase/Binance eşleşen gün yok")
-    return out
-
-
 # ---------------------------------------------------------------- seri işlemleri
 def ffill(dct, limit=10):
     out, last, age = [], None, 0
@@ -496,19 +562,19 @@ def rnd(l):
 
 # ---------------------------------------------------------------- gösterge tanımları
 META = {
-    "curve":      dict(label="ABD getiri eğrisi (10Y − 3A)", unit="puan", src="FRED: DGS10, DGS3MO",
+    "curve":      dict(label="ABD getiri eğrisi (10Y − 3A)", unit="puan", src="ABD Hazinesi: günlük getiri eğrisi",
                        desc="Negatif = ters eğri. Tersten pozitife dönüş tarihsel olarak faiz indirimi ve resesyon dönemlerine denk gelir."),
     "basis_ann":  dict(label="CME BTC primi (yıllık)", unit="%", src="Yahoo Finance: BTC=F, BTC-USD",
                        desc="Ön ay CME vadeli ile spot arasındaki fark, vadeye kalan güne göre yıllıklandırılmış. Kurumsal talebi ve kaldıraç iştahını gösterir."),
     "basis_raw":  dict(label="CME BTC primi (ham)", unit="%", src="Yahoo Finance: BTC=F, BTC-USD",
                        desc="Vadeli / spot − 1, yıllıklandırılmamış."),
-    "basis_3y":   dict(label="CME primi − ABD 3Y getirisi", unit="puan", src="CME primi, FRED: DGS3",
+    "basis_3y":   dict(label="CME primi − ABD 3Y getirisi", unit="puan", src="CME primi, ABD Hazinesi 3Y",
                        desc="Cash-and-carry getirisinin tahvil getirisini ne kadar aştığı. Grafikte vadeye daha uygun olan 3 aylık karşılaştırma da çizilir."),
-    "basis_3m":   dict(label="CME primi − ABD 3A getirisi", unit="puan", src="CME primi, FRED: DGS3MO",
+    "basis_3m":   dict(label="CME primi − ABD 3A getirisi", unit="puan", src="CME primi, ABD Hazinesi 3A",
                        desc="Vade uyumlu karşılaştırma: ön ay vadeli ile 3 aylık hazine bonosu."),
     "basis_cm3":  dict(label="BTC 3 ay sabit vadeli baz (Velo)", unit="%", src="Velo: 3m_basis_ann",
                        desc="Borsalar geneli, 3 aya interpole edilmiş yıllık baz."),
-    "basis_cm3_3m": dict(label="3 aylık baz − ABD 3A getirisi", unit="puan", src="Velo, FRED: DGS3MO",
+    "basis_cm3_3m": dict(label="3 aylık baz − ABD 3A getirisi", unit="puan", src="Velo, ABD Hazinesi 3A",
                        desc="Vadeleri birebir eşleşen karşılaştırma: 3 ay sabit vadeli kripto bazı ile 3 aylık hazine bonosu."),
     "etf":        dict(label="Spot BTC ETF günlük net akış", unit="mn $", src="Farside Investors",
                        desc="ABD spot Bitcoin ETF'lerinin toplam günlük net akışı."),
@@ -520,42 +586,42 @@ META = {
                        desc="USD'ye endeksli tüm stablecoin'lerin toplam dolaşımı."),
     "stable_mom": dict(label="Stablecoin arzı (30 günlük değişim)", unit="%", src="DefiLlama",
                        desc="Kripto ekosistemine giren yeni dolar likiditesi. Pozitif ve hızlanan = yeni para girişi."),
-    "netliq":     dict(label="Fed net likiditesi", unit="trilyon $", src="FRED: WALCL, WTREGEN, RRPONTSYD",
+    "netliq":     dict(label="Fed net likiditesi", unit="trilyon $", src="Fed H.4.1, ABD Hazinesi (TGA), New York Fed (RRP)",
                        desc="Fed bilançosu − Hazine Genel Hesabı (TGA) − ters repo. Piyasadaki dolar likiditesinin yaygın bir ölçüsü."),
-    "netliq_13w": dict(label="Net likidite (13 haftalık değişim)", unit="mlr $", src="FRED",
+    "netliq_13w": dict(label="Net likidite (13 haftalık değişim)", unit="mlr $", src="Fed H.4.1, ABD Hazinesi, New York Fed",
                        desc="Net likiditenin son 91 gündeki değişimi."),
-    "hy":         dict(label="ABD high-yield spread", unit="%", src="FRED: BAMLH0A0HYM2",
-                       desc="Riskli şirket tahvillerinin hazineye göre ek getirisi. Yükselmesi = risk iştahı azalıyor."),
-    "real10":     dict(label="10Y reel faiz (TIPS)", unit="%", src="FRED: DFII10",
+    "real10":     dict(label="10Y reel faiz (TIPS)", unit="%", src="ABD Hazinesi: günlük reel getiri eğrisi",
                        desc="Enflasyondan arındırılmış 10 yıllık getiri. Yüksek reel faiz, getirisiz varlıklar için ters rüzgâr."),
-    "usd":        dict(label="Geniş dolar endeksi", unit="", src="FRED: DTWEXBGS",
+    "usd":        dict(label="Geniş dolar endeksi", unit="", src="Fed H.10",
                        desc="Fed'in ticaret ağırlıklı geniş dolar endeksi (DXY'ye benzer, daha geniş sepet)."),
-    "usd_3m":     dict(label="Dolar endeksi (3 aylık değişim)", unit="%", src="FRED: DTWEXBGS",
+    "usd_3m":     dict(label="Dolar endeksi (3 aylık değişim)", unit="%", src="Fed H.10",
                        desc="Güçlenen dolar küresel likiditeyi sıkılaştırır."),
     "funding":    dict(label="Perp funding (Deribit, yıllık)", unit="%", src="Deribit: BTC-PERPETUAL",
                        desc="Sürekli vadelilerde long'ların short'lara ödediği oran, günlük ortalama, yıllıklandırılmış. Yüksek = kalabalık long."),
     "dvol":       dict(label="DVOL (BTC opsiyon volatilitesi)", unit="", src="Deribit",
                        desc="30 günlük ima edilen volatilite endeksi (BTC'nin VIX'i)."),
-    "cbprem":     dict(label="Coinbase primi (7 günlük ort.)", unit="%", src="Coinbase BTC-USD, Binance BTCUSDT",
-                       desc="Coinbase fiyatının Binance'e göre farkı. Pozitif = ABD spot talebi güçlü. USDT/USD kuru da etkiler."),
     "ssr":        dict(label="Stablecoin arz oranı (SSR)", unit="x", src="CoinMetrics, DefiLlama",
                        desc="BTC piyasa değeri / stablecoin arzı. Düşük SSR = BTC'ye göre kenarda bekleyen dolar fazla."),
     "mvrv":       dict(label="MVRV", unit="x", src="CoinMetrics (community)",
                        desc="Piyasa değeri / gerçekleşmiş değer. Tarihsel olarak 1'in altı dip, 3'ün üstü aşırı ısınma bölgesi."),
     "btc":        dict(label="BTC fiyatı", unit="$", src="CoinMetrics (community)", desc=""),
     "score_liq":  dict(label="Likidite rüzgârı", unit="z", src="Bileşik",
-                       desc="Net likidite değişimi (+), stablecoin büyümesi (+), HY spread (−), reel faiz (−), dolar değişimi (−). Her biri kendi son 2 yılına göre z-skoru."),
+                       desc="Net likidite değişimi (+), stablecoin büyümesi (+), reel faiz (−), dolar değişimi (−). Her biri kendi son 2 yılına göre z-skoru."),
     "score_heat": dict(label="Kaldıraç ısısı", unit="z", src="Bileşik",
                        desc="CME primi (+), funding (+), MVRV (+). Yüksek = konumlanma kalabalık, düzeltme riski artar."),
 }
-LIQ_PARTS = [("netliq_13w", 1), ("stable_mom", 1), ("hy", -1), ("real10", -1), ("usd_3m", -1)]
+LIQ_PARTS = [("netliq_13w", 1), ("stable_mom", 1), ("real10", -1), ("usd_3m", -1)]
 HEAT_PARTS = [("basis_ann", 1), ("funding", 1), ("mvrv", 1)]
 
 
 def main():
-    F = {}
-    for sid in ("DGS10", "DGS3MO", "DGS3", "WALCL", "WTREGEN", "RRPONTSYD", "BAMLH0A0HYM2", "DFII10", "DTWEXBGS"):
-        F[sid] = safe(f"FRED {sid}", lambda sid=sid: fred(sid)) or {}
+    nom = safe("Hazine getiri eğrisi", lambda: treasury("daily_treasury_yield_curve", ["3 Mo", "3 Yr", "10 Yr"])) \
+        or {"3 Mo": {}, "3 Yr": {}, "10 Yr": {}}
+    real = safe("Hazine reel getiri", lambda: treasury("daily_treasury_real_yield_curve", ["10 YR"])) or {"10 YR": {}}
+    assets = safe("Fed H.4.1 bilanço", fed_assets) or {}
+    tga_d = safe("Hazine TGA", tga) or {}
+    rrp_d = safe("New York Fed RRP", rrp) or {}
+    usd_d = safe("Fed H.10 dolar endeksi", dollar_index) or {}
 
     cme, basis_src = None, "Yahoo Finance: BTC=F, BTC-USD"
     if VELO_KEY:
@@ -572,10 +638,9 @@ def main():
     dvol = safe("Deribit DVOL", deribit_dvol) or {}
     stab = safe("DefiLlama stablecoin", stablecoins) or {}
     cm = safe("CoinMetrics", coinmetrics) or {"PriceUSD": {}, "CapMrktCurUSD": {}, "CapMVRVCur": {}}
-    cbp = safe("Coinbase primi", coinbase_premium) or {}
 
     S = {}
-    d10, d3m, d3y = ffill(F["DGS10"]), ffill(F["DGS3MO"]), ffill(F["DGS3"])
+    d10, d3m, d3y = ffill(nom["10 Yr"]), ffill(nom["3 Mo"]), ffill(nom["3 Yr"])
     S["curve"] = op(lambda a, b: a - b, d10, d3m)
     S["basis_raw"] = ffill(cme[0], 4)
     S["basis_ann"] = ffill(cme[1], 4)
@@ -598,18 +663,16 @@ def main():
     S["etf_cum"] = cum
     S["stable"] = ffill(stab, 3)
     S["stable_mom"] = pct_change(S["stable"], 30)
-    walcl, tga, rrp = ffill(F["WALCL"], 10), ffill(F["WTREGEN"], 10), ffill(F["RRPONTSYD"], 10)
-    S["netliq"] = op(lambda w, t, r: w / 1e6 - t / 1e6 - r / 1e3, walcl, tga, rrp)  # trilyon $
+    # RRP işlem yapılmayan günlerde 0 sayılır (resmi seride kayıt yok demek, bakiye 0)
+    rrp_full = {d: rrp_d.get(d, 0.0) for d in tga_d} if rrp_d else {}  # TGA kaydı olan her iş günü
+    walcl, tga_s, rrp_s = ffill(assets, 10), ffill(tga_d, 5), ffill(rrp_full, 5)
+    S["netliq"] = op(lambda w, t, r: w / 1e6 - t / 1e6 - r / 1e3, walcl, tga_s, rrp_s)  # trilyon $ (varlık, TGA: milyon $; RRP: milyar $)
     S["netliq_13w"] = op(lambda a, b: (a - b) * 1000, S["netliq"], shift(S["netliq"], 91))  # milyar $
-    S["hy"] = ffill(F["BAMLH0A0HYM2"])
-    S["real10"] = ffill(F["DFII10"])
-    S["usd"] = ffill(F["DTWEXBGS"])
+    S["real10"] = ffill(real["10 YR"])
+    S["usd"] = ffill(usd_d)
     S["usd_3m"] = pct_change(S["usd"], 91)
     S["funding"] = ffill(fund, 2)
     S["dvol"] = ffill(dvol, 2)
-    raw_cb = ffill(cbp, 2)
-    S["cbprem"] = [None if i < 6 or any(v is None for v in raw_cb[i - 6:i + 1]) else sum(raw_cb[i - 6:i + 1]) / 7
-                   for i in range(len(raw_cb))]
     S["btc"] = ffill(cm["PriceUSD"], 3)
     cap = ffill(cm["CapMrktCurUSD"], 3)
     S["ssr"] = op(lambda c, s: c / (s * 1e9), cap, S["stable"])
