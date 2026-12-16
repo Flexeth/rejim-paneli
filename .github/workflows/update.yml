@@ -2,8 +2,8 @@ name: Veriyi guncelle ve yayinla
 
 on:
   schedule:
-    - cron: "17 */6 * * *"
-  workflow_dispatch:
+    - cron: "17 */6 * * *"   # 6 saatte bir (UTC)
+  workflow_dispatch:          # Actions sekmesinden elle çalıştırma
   push:
     branches: [main]
 
@@ -19,6 +19,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -32,6 +33,7 @@ jobs:
       - name: Veriyi topla
         env:
           VELO_API_KEY: ${{ secrets.VELO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python scripts/fetch.py
 
       - name: Veriyi depoya kaydet
