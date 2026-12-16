@@ -39,6 +39,21 @@ header h1{font-size:clamp(32px,5vw,48px);font-weight:800;letter-spacing:-.02em}
 .ends{display:flex;justify-content:space-between;font-size:13px}
 .parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;font-size:13px}
 .parts span{background:rgba(16,20,24,.08);padding:3px 8px;border-radius:4px}
+.hist{margin-top:18px;border-top:1px solid rgba(16,20,24,.2);padding-top:12px}
+.hist h3,.pos h3{font-size:14px;font-weight:700;margin:0 0 8px}
+.hrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px;padding:4px 6px;border-radius:4px}
+.hrow.cur{background:rgba(16,20,24,.12);font-weight:700}
+.hbar{position:relative;height:10px}.hbar::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(16,20,24,.35)}
+.hbar i{position:absolute;top:0;height:10px;border-radius:2px;background:#101418}
+.hnote{font-size:12px;margin-top:6px;opacity:.8}
+.pos{border:1px solid var(--line);border-radius:6px;padding:22px 24px;background:var(--card)}
+.pos h2{font-size:17px;font-weight:700;margin-bottom:4px}
+.pos .sub{font-size:13px;color:var(--mut);margin:0 0 14px}
+.prow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+.ptrack{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--line) 0 10%,transparent 10% 90%,var(--line) 90%);outline:1px solid var(--line)}
+.ptrack i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.ptag{font-size:13px;text-align:right}.ptag.ext{font-weight:700}
+@media(max-width:600px){.prow{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}.ptrack{grid-column:1/-1;grid-row:2}}
 </style>
 <section class="w scores" id="scores"></section>
 
@@ -63,8 +78,9 @@ header h1{font-size:clamp(32px,5vw,48px);font-weight:800;letter-spacing:-.02em}
     <div><h2 id="ch-title">—</h2><p id="ch-desc"></p></div>
     <div class="rng" id="rng">
       <button data-d="365" aria-pressed="false">1Y</button>
-      <button data-d="730" aria-pressed="true">2Y</button>
-      <button data-d="1825" aria-pressed="false">5Y</button>
+      <button data-d="730" aria-pressed="false">2Y</button>
+      <button data-d="1825" aria-pressed="true">5Y</button>
+      <button data-d="99999" aria-pressed="false">Tümü</button>
     </div>
   </div>
   <div class="legend" id="legend"></div>
@@ -105,6 +121,7 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
     Stablecoin arzı: <a href="https://defillama.com/">DefiLlama</a>.
     Spot BTC ETF akışları: <a href="https://farside.co.uk/">Farside Investors</a>.
     Perp funding ve DVOL: <a href="https://www.deribit.com/">Deribit</a>.
+    CME pozisyonları: <a href="https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm">CFTC Commitments of Traders</a>.
     CME primi: grafiğin altında belirtilen kaynak.
     Veriler kaynaklardaki hâlleriyle alınır; doğruluğu garanti edilmez.</p>
   <details id="errs" hidden><summary>Veri uyarıları</summary><ul id="errlist"></ul></details>
@@ -113,11 +130,11 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 <script>
 {
 const $ = s => document.querySelector(s);
-const CARDS = ["curve","basis_ann","basis_3y","basis_cm3_3m","etf_5d","etf_cum","stable_mom","netliq","netliq_13w","real10","usd","funding","dvol","ssr","mvrv"];
-const OVERLAY = {basis_3y:["basis_3m"], basis_ann:["basis_raw"], basis_cm3_3m:["basis_cm3"], etf_5d:["etf"]};
+const CARDS = ["real10_3m","curve","basis_ann","basis_3y","basis_cm3_3m","etf_5d","etf_cum","cot_lev","cot_lev_oi","stable_mom","netliq","netliq_13w","real10","usd","funding","dvol","ssr","mvrv"];
+const OVERLAY = {basis_3y:["basis_3m"], basis_ann:["basis_raw"], basis_cm3_3m:["basis_cm3"], etf_5d:["etf"], cot_lev:["cot_am"]};
 const BARS = new Set(["etf"]);
-const DP = {etf:1, etf_5d:0, etf_cum:1, netliq:2, usd:1, dvol:1, ssr:1, mvrv:2, netliq_13w:0, btc:0};
-let D, sel = "curve", days = 730;
+const DP = {real10_3m:2, cot_lev:0, cot_am:0, cot_lev_oi:1, etf:1, etf_5d:0, etf_cum:1, netliq:2, usd:1, dvol:1, ssr:1, mvrv:2, netliq_13w:0, btc:0};
+let D, sel = "score_liq", days = 1825;
 try { const h = location.hash.slice(1); if (h) sel = h; } catch (e) {}
 
 const fmt = (v, dp = 2) => v == null ? "—" : v.toLocaleString("tr-TR", {minimumFractionDigits: dp, maximumFractionDigits: dp});
@@ -134,7 +151,7 @@ fetch("data/data.json", {cache: "no-store"})
 function init() {
   const u = new Date(D.updated);
   $("#status").textContent = "Son güncelleme: " + u.toLocaleString("tr-TR", {dateStyle: "medium", timeStyle: "short"});
-  if (!D.series[sel] || !D.meta[sel]) sel = "curve";
+  if (!D.series[sel] || !D.meta[sel]) sel = "score_liq";
   scores(); cards(); draw();
   if (D.errors && D.errors.length) {
     $("#errs").hidden = false;
@@ -157,33 +174,43 @@ function pick(k) {
   $(".chartbox").scrollIntoView({behavior: "smooth", block: "start"});
 }
 
-function scoreLabel(k, v) {
+function scoreLabel(v) {
   if (v == null) return "Veri yetersiz";
-  const L = k === "score_liq"
-    ? ["Güçlü ters rüzgâr", "Ters rüzgâr", "Nötr", "Destekleyici", "Güçlü destek"]
-    : ["Soğuk", "Serin", "Nötr", "Isınmış", "Aşırı ısınmış"];
-  return L[v < -1 ? 0 : v < -0.35 ? 1 : v <= 0.35 ? 2 : v <= 1 ? 3 : 4];
+  return ["Güçlü ters rüzgâr", "Ters rüzgâr", "Nötr", "Destekleyici", "Güçlü destek"][v < -1 ? 0 : v < -0.5 ? 1 : v <= 0.5 ? 2 : v <= 1 ? 3 : 4];
 }
 
 function scores() {
-  $("#scores").innerHTML = ["score_liq", "score_heat"].map(k => {
-    const a = D.series[k], i = lastIdx(a), v = i < 0 ? null : a[i];
-    const pos = v == null ? 50 : (v + 3) / 6 * 100;
-    const parts = (D.parts[k] || []).map(([p, s]) => {
-      const z = D.z[p], zi = z ? lastIdx(z) : -1;
-      const zv = zi < 0 ? null : z[zi] * s;
-      return "<span>" + esc(D.meta[p].label.replace(/ \(.*\)/, "")) + " " + (zv == null ? "—" : (zv > 0 ? "+" : "") + fmt(zv, 1)) + "</span>";
-    }).join("");
-    const ends = k === "score_liq" ? ["Sıkı", "Bol"] : ["Soğuk", "Sıcak"];
-    return `<button class="score" data-k="${k}" aria-pressed="${k === sel}">
+  const k = "score_liq", a = D.series[k] || [], i = lastIdx(a), v = i < 0 ? null : a[i];
+  const pos = v == null ? 50 : (v + 3) / 6 * 100;
+  const parts = (D.parts[k] || []).map(([p, s]) => {
+    const z = D.z[p], zi = z ? lastIdx(z) : -1, zv = zi < 0 ? null : z[zi] * s;
+    return "<span>" + esc(D.meta[p].label.replace(/ \(.*\)/, "")) + " " + (zv == null ? "—" : (zv > 0 ? "+" : "") + fmt(zv, 1)) + "</span>";
+  }).join("");
+  const st = D.liq_stats || [], cur = v == null ? -1 : v < -0.5 ? 0 : v > 0.5 ? 2 : 1;
+  const mx = Math.max(10, ...st.map(r => Math.abs(r.r90 || 0)));
+  const hist = st.map((r, j) => {
+    const w = Math.abs(r.r90 || 0) / mx * 50, left = (r.r90 || 0) >= 0 ? 50 : 50 - w;
+    return `<div class="hrow${j === cur ? " cur" : ""}"><span>${esc(r.name)}</span><span class="hbar"><i style="left:${left}%;width:${w}%"></i></span><span>${r.r90 == null ? "—" : (r.r90 > 0 ? "+" : "") + fmt(r.r90, 1) + "%"}</span></div>`;
+  }).join("");
+  const curTxt = cur < 0 || !st[cur] ? "" : `Geçmişte bu bölgedeyken BTC sonraki 90 günde ortalama ${(st[cur].r90 > 0 ? "+" : "") + fmt(st[cur].r90, 1)}% getirdi; dönemlerin %${st[cur].hit90}'inde pozitif kapattı (2018'den beri, ${st[cur].n90} haftalık gözlem).`;
+  const liq = `<button class="score" data-k="${k}" aria-pressed="${k === sel}">
       <h2>${esc(D.meta[k].label)}</h2>
       <div class="big">${v == null ? "—" : (v > 0 ? "+" : "") + fmt(v, 2)}</div>
-      <div class="lab">${scoreLabel(k, v)}</div>
+      <div class="lab">${scoreLabel(v)}</div>
       <div class="meter"><b></b><i style="left:${pos}%"></i></div>
-      <div class="ends"><span>${ends[0]} −3</span><span>+3 ${ends[1]}</span></div>
-      <div class="parts">${parts}</div></button>`;
+      <div class="ends"><span>Sıkı −3</span><span>+3 Bol</span></div>
+      <div class="parts">${parts}</div>
+      <div class="hist"><h3>Skor bölgesine göre BTC'nin sonraki 90 günü</h3>${hist}<div class="hnote">${curTxt} Geçmiş sonuçlar geleceği garanti etmez.</div></div>
+    </button>`;
+  const POS = Object.keys(D.pos_pct || {});
+  const rows = POS.map(p => {
+    const pc = D.pos_pct[p], ext = pc >= 90 ? "aşırı yüksek" : pc <= 10 ? "aşırı düşük" : pc >= 70 ? "yüksek" : pc <= 30 ? "düşük" : "normal";
+    return `<button class="prow" data-k="${p}"><span>${esc(D.meta[p].label.replace(/ \(.*\)/, ""))}</span><span class="ptrack"><i style="left:${pc}%"></i></span><span class="ptag${pc >= 90 || pc <= 10 ? " ext" : ""}">%${fmt(pc, 0)} · ${ext}</span></button>`;
   }).join("");
-  document.querySelectorAll(".score").forEach(b => b.addEventListener("click", () => pick(b.dataset.k)));
+  const posBox = POS.length ? `<div class="pos"><h2>Konumlanma</h2>
+      <p class="sub">Her göstergenin son 2 yılı içindeki yüzdelik sırası. Uç değerler geçmişte dönüşlerden çok güçlü trendlere eşlik etti; yön sinyali değil, kalabalığın ölçüsü olarak okuyun.</p>${rows}</div>` : "";
+  $("#scores").innerHTML = liq + posBox;
+  document.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => pick(b.dataset.k)));
 }
 
 function spark(a) {
