@@ -19,9 +19,8 @@ import urllib.error
 import urllib.request
 from html.parser import HTMLParser
 
-YEARS = 5
 TODAY = dt.datetime.now(dt.timezone.utc).date()
-START = TODAY - dt.timedelta(days=365 * YEARS + 60)
+START = dt.date(2018, 1, 1)  # iki tam BTC döngüsü: testler için uzun geçmiş
 DATES = [(START + dt.timedelta(days=i)).isoformat() for i in range((TODAY - START).days + 1)]
 UA = {"User-Agent": "Mozilla/5.0 (compatible; btc-rejim-paneli/1.0)"}
 BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
@@ -121,7 +120,7 @@ def tga():
             at = r.get("account_type")
             if at == "Treasury General Account (TGA) Closing Balance":  # Nisan 2022 sonrası biçim
                 v = r.get("open_today_bal")
-            elif at == "Treasury General Account (TGA)":  # öncesi
+            elif at in ("Treasury General Account (TGA)", "Federal Reserve Account"):  # Nisan 2022 öncesi / Ekim 2021 öncesi
                 v = r.get("close_today_bal")
             else:
                 continue
@@ -192,11 +191,11 @@ def fed_series(rel, pkg, pattern, lastobs):
 
 def fed_assets():  # milyon $, haftalık (FRED WALCL ile aynı seri)
     return fed_series("H41", "ccfdc0c8cb86be87af324da79a6f8826",
-                      r"Total assets \(Less eliminations from consolidation\): Wednesday level", 300)
+                      r"Total assets \(Less eliminations from consolidation\): Wednesday level", 500)
 
 
 def dollar_index():  # Geniş dolar endeksi, günlük (FRED DTWEXBGS ile aynı seri)
-    return fed_series("H10", "122e3bcb627e8e53f1bf72a1a09cfb81", r"Broad Dollar Index -- Nominal, Daily", 1500)
+    return fed_series("H10", "122e3bcb627e8e53f1bf72a1a09cfb81", r"Broad Dollar Index -- Nominal, Daily", 2400)
 
 
 def yahoo(sym, query):
@@ -229,34 +228,61 @@ def days_to_expiry(d):
     return (e - d).days
 
 
-def cme_basis():
-    """Ön ay CME vadeli (BTC=F) / spot (BTC-USD). Aynı saatteki kapanışlar karşılaştırılır."""
-    now = int(time.time())
-    q = f"period1={now - 729 * 86400}&period2={now}&interval=1h"
-    fut, spot = yahoo("BTC=F", q), yahoo("BTC-USD", q)
-    common = fut.keys() & spot.keys()
-    if len(common) < 100:  # saatlik eşleşme olmazsa günlük kapanışa düş
-        q = "range=5y&interval=1d"
-        fut = {int(dt.datetime.fromisoformat(day(t)).replace(tzinfo=dt.timezone.utc).timestamp()): v
-               for t, v in yahoo("BTC=F", q).items()}
-        spot = {int(dt.datetime.fromisoformat(day(t)).replace(tzinfo=dt.timezone.utc).timestamp()): v
-                for t, v in yahoo("BTC-USD", q).items()}
-        common = fut.keys() & spot.keys()
+def _basis_from(fut, spot, raw, ann, only_new=False):
     best = {}
-    for t in common:
+    for t in fut.keys() & spot.keys():
         k = day(t)
         if k not in best or t > best[k]:
             best[k] = t
-    raw, ann = {}, {}
     for k, t in best.items():
+        if only_new and k in raw:
+            continue
         p = (fut[t] / spot[t] - 1) * 100
         raw[k] = p
         dte = days_to_expiry(dt.date.fromisoformat(k))
-        if dte >= 7:  # vadeye çok yakınken yıllıklandırma gürültülü
+        if dte >= 14:  # vadeye çok yakınken yıllıklandırma gürültüyü büyütür
             ann[k] = p * 365 / dte
+
+
+def cme_basis():
+    """Ön ay CME vadeli (BTC=F) / spot (BTC-USD).
+    Son 2 yıl: aynı saatteki kapanışlar. Öncesi: günlük kapanışlar (birkaç saatlik zaman farkı içerir)."""
+    raw, ann = {}, {}
+    now = int(time.time())
+    try:
+        q = f"period1={now - 729 * 86400}&period2={now}&interval=1h"
+        _basis_from(yahoo("BTC=F", q), yahoo("BTC-USD", q), raw, ann)
+    except RuntimeError:
+        pass
+    q = f"period1={int(dt.datetime(2017, 12, 1, tzinfo=dt.timezone.utc).timestamp())}&period2={now}&interval=1d"
+    norm = lambda dct: {int(dt.datetime.fromisoformat(day(t)).replace(tzinfo=dt.timezone.utc).timestamp()): v
+                        for t, v in dct.items()}
+    _basis_from(norm(yahoo("BTC=F", q)), norm(yahoo("BTC-USD", q)), raw, ann, only_new=True)
     if not raw:
         raise RuntimeError("CME/spot eşleşen veri yok")
     return raw, ann
+
+
+# ---------------------------------------------------------------- CFTC (kamu malı)
+def cot():
+    """CFTC Traders in Financial Futures: CME Bitcoin (5 BTC'lik kontrat) kategorilere göre net pozisyon, BTC cinsinden."""
+    url = ("https://publicreporting.cftc.gov/resource/gpe5-46if.json?cftc_contract_market_code=133741"
+           "&$select=report_date_as_yyyy_mm_dd,lev_money_positions_long,lev_money_positions_short,"
+           "asset_mgr_positions_long,asset_mgr_positions_short,dealer_positions_long_all,dealer_positions_short_all,"
+           "open_interest_all&$order=report_date_as_yyyy_mm_dd&$limit=5000")
+    out = {"lev": {}, "am": {}, "dealer": {}, "oi": {}}
+    for r in getj(url.replace(" ", "%20").replace("$", "%24")):
+        try:
+            k = r["report_date_as_yyyy_mm_dd"][:10]
+            out["lev"][k] = (float(r["lev_money_positions_long"]) - float(r["lev_money_positions_short"])) * 5
+            out["am"][k] = (float(r["asset_mgr_positions_long"]) - float(r["asset_mgr_positions_short"])) * 5
+            out["dealer"][k] = (float(r["dealer_positions_long_all"]) - float(r["dealer_positions_short_all"])) * 5
+            out["oi"][k] = float(r["open_interest_all"]) * 5
+        except (KeyError, TypeError, ValueError):
+            pass
+    if not out["lev"]:
+        raise RuntimeError("CFTC: veri yok")
+    return out
 
 
 # ---------------------------------------------------------------- Velo (isteğe bağlı, ücretli API anahtarı)
@@ -346,7 +372,7 @@ def velo_cme_basis():
             continue
         for prod, _, exp in con:  # vadesine en az 7 gün kalan en yakın kontrat = "ön ay"
             dte = (exp - d).days
-            if dte >= 7 and k in fut.get(prod, {}):
+            if dte >= 14 and k in fut.get(prod, {}):
                 raw[k] = (fut[prod][k] / sp - 1) * 100
                 ann[k] = raw[k] * 365 / dte
                 break
@@ -448,7 +474,7 @@ DERIBIT = "https://www.deribit.com/api/v2/public/"
 def deribit_funding():
     acc = {}
     end = ms(TODAY + dt.timedelta(days=1))
-    s = ms(TODAY - dt.timedelta(days=730))
+    s = ms(dt.date(2019, 5, 1))  # BTC-PERPETUAL funding geçmişi
     while s < end:
         e = min(s + 30 * 86400000, end)
         j = getj(f"{DERIBIT}get_funding_rate_history?instrument_name=BTC-PERPETUAL&start_timestamp={s}&end_timestamp={e}")
@@ -582,6 +608,12 @@ META = {
                        desc="Son 5 işlem gününün net akış toplamı. Pozitif = ETF'lere net para girişi, ABD kurumsal spot talebi."),
     "etf_cum":    dict(label="Spot BTC ETF kümülatif akış", unit="mlr $", src="Farside Investors",
                        desc="ETF'lerin başlangıcından bu yana toplam net giriş (seçilen pencerede)."),
+    "cot_lev":    dict(label="CME hedge fon net pozisyonu (COT)", unit="BTC", src="CFTC Traders in Financial Futures, CME Bitcoin",
+                       desc="Kaldıraçlı fonların CME'deki net pozisyonu (long − short), haftalık. Büyük net short genelde spot ETF + vadeli short'lu baz işlemini gösterir; daralması baz işlemlerinin çözüldüğüne işaret eder."),
+    "cot_am":     dict(label="CME varlık yöneticileri net pozisyonu", unit="BTC", src="CFTC Traders in Financial Futures, CME Bitcoin",
+                       desc="Varlık yöneticilerinin (fonlar, ETF'ler) CME'deki net pozisyonu, haftalık."),
+    "cot_lev_oi": dict(label="Hedge fon net pozisyonu / açık pozisyon", unit="%", src="CFTC Traders in Financial Futures, CME Bitcoin",
+                       desc="Kaldıraçlı fonların net pozisyonunun toplam açık pozisyona oranı. Piyasa büyüklüğünden bağımsız karşılaştırma sağlar."),
     "stable":     dict(label="Stablecoin arzı", unit="mlr $", src="DefiLlama",
                        desc="USD'ye endeksli tüm stablecoin'lerin toplam dolaşımı."),
     "stable_mom": dict(label="Stablecoin arzı (30 günlük değişim)", unit="%", src="DefiLlama",
@@ -634,6 +666,7 @@ def main():
         META[k]["src"] = basis_src
     cm3 = safe("Velo 3 ay bazı", velo_basis_3m) if VELO_KEY else None
     etf = safe("Farside ETF akışları", farside) or {}
+    cftc = safe("CFTC COT", cot) or {"lev": {}, "am": {}, "dealer": {}, "oi": {}}
     fund = safe("Deribit funding", deribit_funding) or {}
     dvol = safe("Deribit DVOL", deribit_dvol) or {}
     stab = safe("DefiLlama stablecoin", stablecoins) or {}
@@ -643,7 +676,7 @@ def main():
     d10, d3m, d3y = ffill(nom["10 Yr"]), ffill(nom["3 Mo"]), ffill(nom["3 Yr"])
     S["curve"] = op(lambda a, b: a - b, d10, d3m)
     S["basis_raw"] = ffill(cme[0], 4)
-    S["basis_ann"] = ffill(cme[1], 4)
+    S["basis_ann"] = ffill(cme[1], 14)
     S["basis_3y"] = op(lambda a, b: a - b, S["basis_ann"], d3y)
     S["basis_3m"] = op(lambda a, b: a - b, S["basis_ann"], d3m)
     if cm3:
@@ -661,6 +694,9 @@ def main():
             c = (c or 0) + v / 1000
         cum.append(c)
     S["etf_cum"] = cum
+    S["cot_lev"] = ffill(cftc["lev"], 10)
+    S["cot_am"] = ffill(cftc["am"], 10)
+    S["cot_lev_oi"] = op(lambda a, b: a / b * 100, S["cot_lev"], ffill(cftc["oi"], 10))
     S["stable"] = ffill(stab, 3)
     S["stable_mom"] = pct_change(S["stable"], 30)
     # RRP işlem yapılmayan günlerde 0 sayılır (resmi seride kayıt yok demek, bakiye 0)
