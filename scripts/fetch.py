@@ -15,6 +15,7 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from html.parser import HTMLParser
 
@@ -26,23 +27,39 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; btc-rejim-paneli/1.0)"}
 BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
            "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-GB,en;q=0.9"}
 VELO_KEY = os.environ.get("VELO_API_KEY", "").strip()
+FRED_KEY = os.environ.get("FRED_API_KEY", "").strip()
+DEAD = set()  # yanıt vermeyen sunucular: tekrar tekrar beklememek için atlanır
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "site", "data", "data.json")
 errors = []
 
 
 # ---------------------------------------------------------------- yardımcılar
-def get(url, tries=3, headers=None):
+def clean(url):
+    return re.sub(r"(api_key=)[^&]+", r"\1***", url)[:110]
+
+
+def get(url, tries=2, headers=None):
+    host = urllib.parse.urlsplit(url).netloc
+    if host in DEAD:
+        raise RuntimeError(f"{host} yanıt vermiyor, atlandı")
     last = None
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers=headers or UA)
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 return r.read().decode("utf-8")
-        except Exception as e:  # noqa: BLE001
+        except urllib.error.HTTPError as e:
             last = e
-            time.sleep(3 * (i + 1))
-    raise RuntimeError(f"{url[:100]} -> {last}")
+            if e.code in (400, 401, 403, 404, 451):
+                break  # tekrar denemek işe yaramaz
+            time.sleep(3)
+        except Exception as e:  # noqa: BLE001  (zaman aşımı, bağlantı hatası)
+            last = e
+            if i == tries - 1:
+                DEAD.add(host)
+            time.sleep(3)
+    raise RuntimeError(f"{clean(url)} -> {last}")
 
 
 def getj(url):
@@ -70,6 +87,18 @@ def safe(name, fn):
 
 # ---------------------------------------------------------------- kaynaklar
 def fred(sid):
+    if FRED_KEY:  # resmi API (ücretsiz anahtar), bulut sunucularından güvenilir
+        j = getj(f"https://api.stlouisfed.org/fred/series/observations?series_id={sid}&api_key={FRED_KEY}"
+                 f"&file_type=json&observation_start={START.isoformat()}")
+        out = {}
+        for o in j.get("observations", []):
+            try:
+                out[o["date"]] = float(o["value"])
+            except (KeyError, ValueError):
+                pass
+        if out:
+            return out
+        raise RuntimeError(f"FRED API {sid}: boş yanıt")
     txt = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={START.isoformat()}")
     rows = csv.reader(io.StringIO(txt))
     next(rows)
