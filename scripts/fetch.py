@@ -599,7 +599,7 @@ def main():
     S["stable"] = ffill(stab, 3)
     S["stable_mom"] = pct_change(S["stable"], 30)
     walcl, tga, rrp = ffill(F["WALCL"], 10), ffill(F["WTREGEN"], 10), ffill(F["RRPONTSYD"], 10)
-    S["netliq"] = op(lambda w, t, r: w / 1e6 - t / 1e3 - r / 1e3, walcl, tga, rrp)  # trilyon $
+    S["netliq"] = op(lambda w, t, r: w / 1e6 - t / 1e6 - r / 1e3, walcl, tga, rrp)  # trilyon $
     S["netliq_13w"] = op(lambda a, b: (a - b) * 1000, S["netliq"], shift(S["netliq"], 91))  # milyar $
     S["hy"] = ffill(F["BAMLH0A0HYM2"])
     S["real10"] = ffill(F["DFII10"])
