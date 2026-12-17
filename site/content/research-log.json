@@ -3,18 +3,35 @@
   {
    "id": "R-003",
    "date": "2026-12-17",
-   "status": "registered",
+   "status": "rejected",
    "prereg": "data/ledger/onkayit-r003-m2.json",
    "tr": {
     "q": "ABD M2’deki büyüme Bitcoin’e öncülük eder mi?",
-    "result": "Önceden kaydedildi; henüz sınanmadı. Tanım ve test planı kayıt dosyasında sabit.",
-    "detail": []
+    "result": "Önceden kaydedilen tanımla sınandı, desteklenmedi. M2’yi skora eklemek 90 günlük avantajı %10,7’den %8,1’e düşürüyor; kural gereği canlı deftere eklenmedi.",
+    "detail": [
+     "Tanım (kayıttaki gibi): ABD M2, mevsimsellikten arındırılmış, yıllık büyüme; her ayın verisi iki ay sonrasının 1’inden itibaren bilinir sayıldı (yayın gecikmesi için ihtiyatlı kural), ardından 84 gün geciktirildi.",
+     "90 günlük avantaj (hata puanı): v0.1 %10,7 · M2’li aday %8,1. Sıralı hata puanında: %9,1’e karşı %5,2.",
+     "Geçmiş testin son yarısında fark büyük: v0.1 %8,2 · M2’li aday %1,6.",
+     "M2 büyümesi → sonraki 90 günlük getiri: 2019–21 −0,01 · 2022–23 −0,71 · 2024 sonrası −0,38 (beklenenin tersi yön).",
+     "30 günlük ufukta iki model de koşulsuz orandan anlamlı biçimde ayrışmıyor.",
+     "Kayıt dosyası test yapılmadan önce yayımlandı ve Bitcoin’e damgalanmak üzere gönderildi; test, kayıttaki tanım değiştirilmeden bir kez yapıldı.",
+     "Veri: Fed H.6, Data Download Program, 17 Aralık 2026’da indirildi."
+    ]
    },
    "en": {
     "q": "Does growth in US M2 lead Bitcoin?",
-    "result": "Pre-registered; not yet tested. The definition and test plan are fixed in the registration file.",
-    "detail": []
-   }
+    "result": "Tested with the pre-registered definition; not supported. Adding M2 to the score cuts the 90-day edge from 10.7% to 8.1%; by the rule, it was not added to the live ledger.",
+    "detail": [
+     "Definition (as registered): US M2, seasonally adjusted, year-on-year growth; each month treated as known from the 1st of the month after next (a cautious rule for the publication lag), then lagged 84 days.",
+     "90-day edge (error score): v0.1 10.7% · M2 candidate 8.1%. Ranked error score: 9.1% vs 5.2%.",
+     "The gap is large in the second half of the back-test: v0.1 8.2% · M2 candidate 1.6%.",
+     "M2 growth → next 90-day return: 2019–21 −0.01 · 2022–23 −0.71 · 2024 on −0.38 (the opposite of the expected direction).",
+     "At 30 days neither model differs meaningfully from the unconditional rate.",
+     "The registration file was published and sent for Bitcoin timestamping before the test; the test was run once, without changing the registered definition.",
+     "Data: Fed H.6, Data Download Program, downloaded 17 December 2026."
+    ]
+   },
+   "test_date": "2026-12-17"
   },
   {
    "id": "R-002",
