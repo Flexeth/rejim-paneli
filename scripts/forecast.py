@@ -15,6 +15,7 @@ Rakipler (her tahminle birlikte kaydedilir):
 import hashlib
 import json
 import math
+import random
 
 MODEL = "v0.1"
 BW = 0.5          # skor benzerliği bant genişliği (z birimi)
@@ -161,9 +162,35 @@ def backtest(score, btc, dates, h, step=7):
             out["calib"].append({"lo": lo, "hi": min(hi, 1), "pred": round(sum(p for p, _ in sel) / len(sel), 3),
                                  "obs": round(sum(o for _, o in sel) / len(sel), 3), "n": len(sel)})
     out["band_coverage"] = round(sum(1 for _, f, r, _ in rows if f["q10"] <= r <= f["q90"]) / len(rows), 3)
+    out["n_independent"] = max(1, round(len(rows) * step / h))
+    out["skill_ci"] = skill_ci(sc, h, step)
     out["series"] = [[d, f["p_up"], f["base_up"]] for d, f, _, _ in rows]
     return out
 
+
+
+def skill_ci(rows, h, step=7, reps=2000, seed=20261217):
+    """Blok bootstrap ile beceri (1 − model/koşulsuz) için %90 güven aralığı.
+    Örtüşen pencereler yüzünden gözlemler h/step uzunluğunda bloklar hâlinde yeniden örneklenir."""
+    n = len(rows); blk = max(1, round(h / step))
+    if n < 3 * blk:
+        return None
+    rnd = random.Random(seed); out = {}
+    for a, b in (("brier", "brier_base"), ("rps", "rps_base")):
+        sk = []
+        for _ in range(reps):
+            sa = sb = 0.0; k = 0
+            while k < n:
+                s0 = rnd.randrange(0, n - blk + 1)
+                for r in rows[s0:s0 + blk]:
+                    if k >= n:
+                        break
+                    sa += r[a]; sb += r[b]; k += 1
+            sk.append(1 - sa / sb if sb else 0.0)
+        sk.sort()
+        out[a] = {"lo": round(sk[int(0.05 * reps)], 3), "hi": round(sk[int(0.95 * reps) - 1], 3),
+                  "p_le0": round(sum(1 for x in sk if x <= 0) / reps, 3)}
+    return out
 
 def data_hash(date, score, btc, t):
     """Tahmine giren veri kesitinin özeti: o güne kadarki skor ve BTC fiyatı serisi."""
