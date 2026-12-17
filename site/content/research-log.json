@@ -1,0 +1,64 @@
+{
+ "entries": [
+  {
+   "id": "R-003",
+   "date": "2026-12-17",
+   "status": "registered",
+   "prereg": "data/ledger/onkayit-r003-m2.json",
+   "tr": {
+    "q": "ABD M2’deki büyüme Bitcoin’e öncülük eder mi?",
+    "result": "Önceden kaydedildi; henüz sınanmadı. Tanım ve test planı kayıt dosyasında sabit.",
+    "detail": []
+   },
+   "en": {
+    "q": "Does growth in US M2 lead Bitcoin?",
+    "result": "Pre-registered; not yet tested. The definition and test plan are fixed in the registration file.",
+    "detail": []
+   }
+  },
+  {
+   "id": "R-002",
+   "date": "2026-12-17",
+   "status": "rejected",
+   "prereg": null,
+   "tr": {
+    "q": "Stablecoin arzındaki büyüme Bitcoin’i destekler mi?",
+    "result": "Geçmiş veride desteklenmedi. Stablecoin arzı fiyatın önünden değil, birkaç ay arkasından gidiyor; skora eklenince model kötüleşiyor.",
+    "detail": [
+     "30 günlük değişim → sonraki 90 günlük getiri: 2019–21 −0,12 · 2022–23 −0,12 · 2024 sonrası −0,14",
+     "Yıllık büyüme → sonraki 90 günlük getiri: 2019–21 −0,23 · 2022–23 −0,57 · 2024 sonrası −0,34",
+     "Yıllık büyüme, BTC’nin 3–6 ay önceki 1 yıllık getirisiyle daha güçlü ilişkili (+0,40) — aynı dönemdekinden (+0,31) fazla",
+     "Skora dördüncü bileşen olarak eklenince 90 günlük avantaj %10,7’den %6,7’ye düşüyor",
+     "Not: Bu bir keşif testiydi, önceden kaydedilmedi. Bağımsız dönem sayısı az; sonuç kesin değil, ama eklemeyi destekleyen işaret yok."
+    ]
+   },
+   "en": {
+    "q": "Does stablecoin supply growth support Bitcoin?",
+    "result": "Not supported by past data. Stablecoin supply follows price by a few months rather than leading it; adding it to the score makes the model worse.",
+    "detail": [
+     "30-day change → next 90-day return: 2019–21 −0.12 · 2022–23 −0.12 · 2024 on −0.14",
+     "Year-on-year growth → next 90-day return: 2019–21 −0.23 · 2022–23 −0.57 · 2024 on −0.34",
+     "Year-on-year growth tracks BTC’s 1-year return from 3–6 months earlier (+0.40) more than the concurrent one (+0.31)",
+     "Added as a fourth score component, the 90-day edge falls from 10.7% to 6.7%",
+     "Note: this was an exploratory test, not pre-registered. Few independent periods; not conclusive, but nothing supports adding it."
+    ]
+   }
+  },
+  {
+   "id": "R-001",
+   "date": "2026-12-16",
+   "status": "live",
+   "prereg": "data/ledger/onkayit-v0.2-aday.json",
+   "tr": {
+    "q": "Net likidite skorda gerekli mi? (v0.2 adayı)",
+    "result": "Canlı yarışta. Net likiditesiz aday, geçmiş testte v0.1’den zayıf (%6,1’e karşı %10,7); hüküm canlı sonuçlarla verilecek.",
+    "detail": []
+   },
+   "en": {
+    "q": "Does the score need net liquidity? (v0.2 candidate)",
+    "result": "Racing live. The candidate without net liquidity is weaker in back-testing (6.1% vs 10.7%); the verdict will come from live results.",
+    "detail": []
+   }
+  }
+ ]
+}
