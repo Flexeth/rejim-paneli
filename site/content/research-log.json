@@ -1,6 +1,34 @@
 {
  "entries": [
   {
+   "id": "R-004",
+   "date": "2026-12-17",
+   "status": "supported",
+   "prereg": null,
+   "tr": {
+    "q": "Model, Bitcoin’in 90 gün sonra hangi fiyat bandında olacağını söyleyebilir mi?",
+    "result": "Bant için evet, aralığın genişliği için hayır. Panelde artık üç fiyat bandı ve olasılıkları görünüyor; %80 aralığını ise kaldırdık.",
+    "detail": [
+     "Bantlar: geçmiş 90 günlük getirileri üç eşit parçaya bölen seviyeler (bugün −%11 ve +%21). Model bu üç bant üzerinden puanlanıyor; geçmiş testte koşulsuz orana göre %9,1 avantajlı (sıralı hata puanı, 390 tahmin).",
+     "Bant olasılıkları tutarlı: modelin %45 ve üzeri verdiği bantlar ortalama %50 olasılıkla verilmiş, %51 oranında gerçekleşmiş. %37–45 verdiklerinde ortalama %40 demiş, %46 gerçekleşmiş.",
+     "%80 aralığı: fiyat geçmişte bu aralığın içinde %88 oranında kaldı; yani aralık gereğinden geniş. İlk yarıda %77, son yarıda %98. Aralık puanında (Winkler) koşulsuz dağılımdan biraz kötü: 1,47’ye karşı 1,41.",
+     "Sonuç: model yön ve bant konusunda bilgi taşıyor, oynaklığın büyüklüğü konusunda taşımıyor. Tek hedef fiyat ve %80 aralığı gösterilmiyor.",
+     "Bu test modele yeni bir girdi eklemediği, mevcut çıktıyı ölçtüğü için önceden kayıt gerekmedi."
+    ]
+   },
+   "en": {
+    "q": "Can the model say which price band Bitcoin will be in 90 days from now?",
+    "result": "Yes for the band, no for the width of the range. The panel now shows three price bands and their probabilities; the 80% range was removed.",
+    "detail": [
+     "Bands: the levels that split past 90-day returns into three equal parts (today −11% and +21%). The model is scored on these three bands; in back-tests it beats the unconditional rate by 9.1% (ranked error score, 390 forecasts).",
+     "Band probabilities are well calibrated: bands the model rated 45% or more averaged 50% and happened 51% of the time. Bands rated 37–45% averaged 40% and happened 46%.",
+     "80% range: the price stayed inside it 88% of the time, so the range is too wide. 77% in the first half, 98% in the second. On interval score (Winkler) it is slightly worse than the unconditional distribution: 1.47 vs 1.41.",
+     "Conclusion: the model carries information about direction and band, not about the size of moves. No single target price or 80% range is shown.",
+     "No pre-registration was needed, because this test adds no new input to the model; it measures an existing output."
+    ]
+   }
+  },
+  {
    "id": "R-003",
    "date": "2026-12-17",
    "status": "rejected",
