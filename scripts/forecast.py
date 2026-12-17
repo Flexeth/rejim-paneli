@@ -208,3 +208,61 @@ def live_summary(led):
     out["next_due"] = pend[0] if pend else None
     out["n_total"] = len(led)
     return out
+
+
+# ---------------------------------------------------------------- v0.2: kanıt tablosu ve rakip modeller
+def _rank(x):
+    o = sorted(range(len(x)), key=lambda i: x[i]); r = [0.0] * len(x)
+    i = 0
+    while i < len(o):
+        j = i
+        while j + 1 < len(o) and x[o[j + 1]] == x[o[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            r[o[k]] = (i + j) / 2
+        i = j + 1
+    return r
+
+
+def spearman(a, b):
+    p = [(x, y) for x, y in zip(a, b) if x is not None and y is not None]
+    if len(p) < 60:
+        return None, len(p)
+    x, y = zip(*p); rx, ry = _rank(list(x)), _rank(list(y)); m = (len(p) - 1) / 2
+    num = sum((i - m) * (j - m) for i, j in zip(rx, ry))
+    den = (sum((i - m) ** 2 for i in rx) * sum((j - m) ** 2 for j in ry)) ** 0.5
+    return (round(num / den, 2) if den else None), len(p)
+
+
+EVIDENCE_PERIODS = [("2018-2026", 2018, 2100), ("2019-2021", 2019, 2021), ("2022-2023", 2022, 2023), ("2024-", 2024, 2100)]
+
+
+def component_evidence(series, parts, btc, dates, h=90):
+    """Her bileşenin (skora giren yönüyle) sonraki h günlük BTC getirisiyle sıra korelasyonu, dönem dönem."""
+    import math
+    n = len(dates)
+    fwd = [None] * n
+    for i in range(n - h):
+        a, b = btc[i], btc[i + h]
+        if a and b:
+            fwd[i] = math.log(b / a)
+    rows = []
+    for key, sign in parts:
+        s = series.get(key) or []
+        vals = []
+        for _, y0, y1 in EVIDENCE_PERIODS:
+            ii = [i for i, d in enumerate(dates) if y0 <= int(d[:4]) <= y1 and i < len(s)]
+            r, m = spearman([None if s[i] is None else sign * s[i] for i in ii], [fwd[i] for i in ii])
+            vals.append({"r": r, "n": m})
+        rows.append({"key": key, "dir": sign, "vals": vals})
+    n_all = sum(1 for v in fwd if v is not None)
+    return {"h": h, "periods": [p for p, _, _ in EVIDENCE_PERIODS], "rows": rows, "n_independent": n_all // h}
+
+
+def update_challenger_ledger(prev, today, forecasts, btc_by_date, dhash, model):
+    """Rakip modelin defteri: ana defterle aynı kurallar, kendi listesinde."""
+    fs = []
+    for f in forecasts:
+        if f:
+            f = dict(f); f["model"] = model; fs.append(f)
+    return update_ledger(prev, today, fs, btc_by_date, dhash)

@@ -716,6 +716,8 @@ META_EN = {
     "score_liq": ("Liquidity wind", "z", "Dollar index change (−), real yield change (−) and net liquidity change (+); each a z-score against its own past two years, equally weighted."),
 }
 LIQ_PARTS = [("usd_3m", -1), ("real10_3m", -1), ("netliq_13w", 1)]
+# Önceden kaydedilmiş rakip modeller (bkz. site/data/ledger/onkayit-v0.2-aday.json). Tanımı değiştirmeyin.
+CHALLENGERS = {"v0.2-aday": [("usd_3m", -1), ("real10_3m", -1)]}
 POS_KEYS = ["basis_ann", "funding", "cot_lev_oi", "etf_5d", "mvrv"]  # konumlanma paneli: yön sinyali değil, kalabalık ölçüsü
 
 
@@ -807,6 +809,7 @@ def main():
     S["score_liq"] = composite([(S[k], s) for k, s in LIQ_PARTS])
     # --- olasılık motoru, geçmiş testi ve tahmin defteri
     fc, bt, ledger_new = {}, {}, []
+    challengers = {}
     valid = [i for i, v in enumerate(S["score_liq"]) if v is not None]
     ledger = prev_json.get("ledger", [])
     if valid and any(v for v in S["btc"]):
@@ -831,6 +834,33 @@ def main():
                 os.makedirs(os.path.dirname(day_file), exist_ok=True)
                 with open(day_file, "w", encoding="utf-8") as f:
                     json.dump(ledger_new, f, ensure_ascii=False, sort_keys=True, indent=1)
+        # --- önceden kaydedilmiş rakip modeller: aynı motor, farklı skor; ayrı defter
+        prev_ch = prev_json.get("challengers", {}) or {}
+        for name, cparts in CHALLENGERS.items():
+            try:
+                sc = composite([(S[k], s) for k, s in cparts])
+                if sc[t] is None:
+                    continue
+                cfc, cbt = {}, {}
+                for h in FC.HORIZONS:
+                    f = FC.predict(sc, FC.fwd_returns(S["btc"], h), FC.past_returns(S["btc"], h), t, h)
+                    if f:
+                        cfc[str(h)] = {"date": DATES[t], **f, "model": name}
+                    b = FC.backtest(sc, S["btc"], DATES, h)
+                    if b:
+                        b.pop("series", None); cbt[str(h)] = b
+                cled, cnew = FC.update_challenger_ledger((prev_ch.get(name) or {}).get("ledger", []), DATES[t],
+                                                         list(cfc.values()), btc_by_date,
+                                                         FC.data_hash(DATES[t], sc, S["btc"], t), name)
+                if cnew:
+                    cfile = os.path.join(os.path.dirname(OUT), "ledger", f"{DATES[t]}.{name}.json")
+                    if not os.path.exists(cfile):
+                        with open(cfile, "w", encoding="utf-8") as f:
+                            json.dump(cnew, f, ensure_ascii=False, sort_keys=True, indent=1)
+                challengers[name] = {"parts": cparts, "forecast": cfc, "backtest": cbt, "ledger": cled,
+                                     "ledger_summary": FC.live_summary(cled)}
+            except Exception as e:  # noqa: BLE001  (rakip model ana modeli durdurmasın)
+                errors.append(f"Rakip model {name}: {e}")
     else:
         errors.append("Olasılık motoru: skor ya da BTC fiyatı yok, tahmin üretilmedi")
     Z = {k: rnd(zscore(S[k])) for k, _ in LIQ_PARTS}
@@ -854,6 +884,8 @@ def main():
         "ledger": ledger,
         "ledger_summary": FC.live_summary(ledger),
         "model": FC.MODEL,
+        "challengers": challengers,
+        "evidence": FC.component_evidence(S, LIQ_PARTS + [("score_liq", 1)], S["btc"], DATES, 90),
         "meta_en": {k: {"label": a, "unit": b, "desc": c} for k, (a, b, c) in META_EN.items()},
         "errors": errors,
     }
