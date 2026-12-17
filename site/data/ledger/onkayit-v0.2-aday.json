@@ -1,0 +1,48 @@
+{
+ "kayit": "onkayit-v0.2-aday",
+ "tarih": "2026-12-16",
+ "model": "v0.2-aday",
+ "rakip": "v0.1",
+ "hipotez": {
+  "tr": "Fed net likiditesi (13 haftalık değişim) skordan çıkarıldığında, yalnızca dolar endeksi ve 10 yıllık reel faizden oluşan skor 90 günlük olasılıklarda v0.1'den daha isabetli olur.",
+  "en": "Dropping Fed net liquidity (13-week change) from the score, a score built only from the dollar index and the 10-year real yield gives more accurate 90-day probabilities than v0.1."
+ },
+ "fikrin_kaynagi": {
+  "tr": "Bu fikir 16 Aralık 2026'da geçmiş veriye bakılarak doğdu: net likiditenin ilişkisi 2019-2021'de ters yöndeydi. Bu yüzden geçmiş test sonucu kanıt sayılmaz; hüküm yalnızca bu tarihten sonraki canlı kayıtlarla verilir.",
+  "en": "This idea came from looking at past data on 16 December 2026: net liquidity's relationship ran the other way in 2019-2021. The back-test is therefore not evidence; the verdict rests only on live records after this date."
+ },
+ "tanim": {
+  "bilesenler": [
+   [
+    "usd_3m",
+    -1
+   ],
+   [
+    "real10_3m",
+    -1
+   ]
+  ],
+  "agirlik": "eşit",
+  "z_penceresi_gun": 730,
+  "z_en_az_gozlem": 180,
+  "motor": "v0.1 ile aynı (forecast.py: BW 0.5, SHRINK 8, MIN_TRAIN 365, tercil dilimleri)"
+ },
+ "kayit_anindaki_gecmis_test_90g": {
+  "v0.1": {
+   "brier_beceri_kosulsuz": 0.107,
+   "rps_beceri_kosulsuz": 0.091,
+   "n": 390
+  },
+  "v0.2-aday": {
+   "brier_beceri_kosulsuz": 0.061,
+   "rps_beceri_kosulsuz": 0.052,
+   "n": 390
+  }
+ },
+ "degerlendirme": {
+  "olcut": "Canlı defterde, iki modelin de kaydı bulunan günlerdeki 90 günlük tahminlerin ortalama RPS'i (düşük olan daha iyi).",
+  "en_az": "120 sonuçlanmış gün (ilk sonuç 16 Mart 2027; beklenen değerlendirme Temmuz 2027).",
+  "karar_kurali": "v0.2-aday, ancak ortalama RPS'i daha düşükse VE bu üstünlük karşılaştırma döneminin iki yarısında da sürüyorsa v0.1'in yerine geçer. Aksi halde v0.1 kalır. Sonuç her iki durumda da yayımlanır.",
+  "degismezlik": "Bu dosya yayımlandıktan sonra değiştirilmez; OpenTimestamps ile Bitcoin'e damgalanır."
+ }
+}
