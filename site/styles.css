@@ -79,3 +79,32 @@
 .why-table td.wrap{white-space:normal;min-width:320px;line-height:1.5}.data-table td.num.neg{color:var(--red)}.data-table tr.strong-row td{font-weight:600}.sub-h{font:600 15px var(--display);margin:22px 0 10px}.caveats{margin:0;padding-left:20px;font-size:13px;line-height:1.6;color:var(--muted)}.caveats li{margin-bottom:6px}
 
 .note a{text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+
+/* v3.4 */
+.lib-group{margin:0 0 26px}.lib-group h3{font:600 17px var(--display);margin:4px 0 4px;letter-spacing:-.2px}.lib-group>p{margin:0 0 12px;font-size:13px;color:var(--muted)}
+.lib-card{display:flex!important;flex-direction:column;gap:4px;min-height:0!important}.lib-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.lib-top small{font-weight:600;color:var(--ink)!important;font-size:13px!important}.lib-tech{font-style:normal;font-size:12px;color:var(--soft)}.lib-what{margin:4px 0 0;font-weight:400;font-size:12.5px;line-height:1.5;color:var(--muted)}.lib-now{margin:2px 0 0;font-size:12px;font-weight:600;color:var(--ink)}
+.role-badge{flex:none;font:600 11px var(--font);letter-spacing:.2px;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}.role-badge.model{background:color-mix(in srgb,var(--yellow) 35%,transparent);border-color:transparent;color:var(--ink)}.role-badge.score{background:var(--ink);color:var(--paper);border-color:transparent}
+.lib-expert{display:none!important;margin-top:12px}.lib.show-expert .lib-expert{display:grid!important}.lib-toggle{margin-top:4px}
+.lib-tech-lg{font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+a.term{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.glossary{display:grid;gap:10px;margin:8px 0 40px}.g-item{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.g-item dt{font:600 15px var(--display);margin-bottom:4px}.g-item dd{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted)}.g-item.hl{border-color:var(--ink)}
+@media(max-width:560px){.lib .indicator-grid{grid-template-columns:1fr!important}.lib-top{flex-wrap:wrap}}
+
+/* v3.5: dört soru */
+.q-wrap{margin:34px 0 10px}.q-intro{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}.q-legend{margin:0;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.q-group{padding:22px 0;border-top:1px solid var(--line)}.q-head{display:flex;align-items:center;gap:12px}
+.q-num{flex:none;width:32px;height:32px;border-radius:9px;background:var(--yellow);color:#101418;font:700 16px var(--display);display:grid;place-items:center}
+.q-head h3{margin:0;font:600 21px var(--display);letter-spacing:-.4px}
+.q-answer{margin:10px 0 12px 44px;font-size:16px;line-height:1.55;color:var(--ink);max-width:760px}
+.q-chips{display:flex;flex-wrap:wrap;gap:8px;margin-left:44px}
+.q-chip{display:inline-flex;align-items:baseline;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:12.5px;color:var(--muted);text-decoration:none!important}
+.q-chip b{font-weight:600;color:var(--ink)}.q-chip.model{border:1.5px solid var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,var(--surface))}.q-chip:hover{border-color:var(--ink)}.q-chip.mini{padding:2px 8px;font-size:11px}
+.q-more{margin:12px 0 0 44px}.q-more summary{cursor:pointer;font-size:13px;color:var(--muted)}.q-sub{font-size:13px;color:var(--muted);margin:10px 0}
+@media(max-width:560px){.q-answer,.q-chips,.q-more{margin-left:0}.q-head h3{font-size:18px}.q-answer{font-size:15px}}
+
+/* v3.6 araştırma geçmişi */
+.rlog{display:grid;gap:12px}.rlog-item{padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.rlog-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.rlog-id{font:700 12px var(--display);background:var(--yellow);color:#101418;padding:2px 7px;border-radius:6px}.rlog-date{font-size:12px;color:var(--muted)}
+.rlog-item h3{margin:4px 0 6px;font:600 16px var(--display)}.rlog-item>p{margin:0 0 6px;font-size:14px;line-height:1.55}
+.rlog-more summary{cursor:pointer;font-size:13px;color:var(--muted)}.rlog-more ul{margin:8px 0 4px;padding-left:18px;font-size:13px;line-height:1.6;color:var(--muted)}
