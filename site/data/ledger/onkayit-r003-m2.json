@@ -1,0 +1,25 @@
+{
+ "kayit": "onkayit-r003-m2",
+ "tarih": "2026-12-17",
+ "durum": "önceden kaydedildi; test edilmedi",
+ "hipotez": {
+  "tr": "ABD M2 para arzının yıllık büyümesi, 12 hafta gecikmeyle, Bitcoin'in sonraki 90 günlük getirisiyle pozitif ilişkilidir. Likidite skoruna dördüncü bileşen olarak eklendiğinde (v0.3-aday) 90 günlük olasılıklar v0.1'den daha isabetli olur.",
+  "en": "US M2 money supply's year-on-year growth, lagged 12 weeks, is positively related to Bitcoin's next 90-day return. Added to the liquidity score as a fourth component (v0.3 candidate), it makes 90-day probabilities more accurate than v0.1."
+ },
+ "fikrin_kaynagi": {
+  "tr": "Fikir piyasada yaygın 'Bitcoin M2'yi 10-12 hafta geriden izler' tezinden geliyor. Kayıt, 2025-2026'da M2 büyürken BTC'nin düştüğünü gösteren bir grafik görüldükten sonra yapıldı; M2 verisinin kendisine kayıttan önce bakılmadı.",
+  "en": "The idea comes from the popular thesis that Bitcoin follows M2 with a 10-12 week lag. It was registered after seeing a chart showing M2 growing while BTC fell in 2025-2026; the M2 data itself was not examined before registration."
+ },
+ "tanim": {
+  "kaynak": "Fed H.6 (Para Stoku), M2, mevsimsellikten arındırılmış, aylık; Fed Data Download Program",
+  "donusum": "yıllık büyüme (%), her ay verisi yayımlandığı günden itibaren kullanılır (yayın gecikmesi dahil), ardından 84 gün (12 hafta) geciktirilir",
+  "yon": "+1",
+  "skor": "v0.1 bileşenlerine eşit ağırlıkla eklenir; 730 günlük z-skoru, en az 180 gözlem",
+  "motor": "v0.1 ile aynı"
+ },
+ "test_plani": {
+  "gecmis_test": "Bu tanımla bir kez yapılır ve sonucu ne olursa olsun yayımlanır. Tanım, sonuç görüldükten sonra değiştirilmez; farklı gecikme veya dönüşüm denemesi yeni bir kayıt gerektirir.",
+  "canli": "Geçmiş test v0.1'i geçerse v0.3-aday canlı deftere eklenir ve v0.2-aday ile aynı karar kuralıyla yarışır (en az 120 sonuçlanmış gün, iki yarıda da üstünlük)."
+ },
+ "degismezlik": "Bu dosya yayımlandıktan sonra değiştirilmez; OpenTimestamps ile Bitcoin'e damgalanır."
+}
