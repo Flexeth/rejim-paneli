@@ -1,0 +1,34 @@
+{
+ "kayit": "onkayit-r005-cftc",
+ "tarih": "2026-12-18",
+ "durum": "önceden kaydedildi; test edilmedi",
+ "hipotez": {
+  "tr": "CME Bitcoin vadelilerinde varlık yöneticilerinin net pozisyonu ile hedge fonlarının (kaldıraçlı fonlar) net pozisyonu arasındaki fark, açık pozisyona oranla küçüldüğünde (iki çizgi sıfıra yakınsadığında) Bitcoin'in sonraki 90 günlük getirisi daha yüksektir. Bu fark likidite skoruna eklendiğinde (v0.4-aday) 90 günlük olasılıklar v0.1'den daha isabetli olur.",
+  "en": "When the gap between asset managers' and leveraged funds' net positions in CME Bitcoin futures, relative to open interest, is small (the two lines converge towards zero), Bitcoin's next 90-day return is higher. Added to the liquidity score (v0.4 candidate), it makes 90-day probabilities more accurate than v0.1."
+ },
+ "mekanizma": {
+  "tr": "Hedge fonlarının CME shortu çoğunlukla yön bahsi değil, basis trade'dir (spot alım + vadeli satış, CME primini toplamak için). Prim eridiğinde işlem çözülür ve iki taraf sıfıra yaklaşır; bu, kaldıraçlı talebin söndüğü dönemlere işaret edebilir.",
+  "en": "Leveraged funds' CME short is mostly a basis trade (long spot, short futures to collect the CME premium), not a directional bet. When the premium fades the trade unwinds and both sides approach zero, which may mark periods when leveraged demand has burned out."
+ },
+ "fikrin_kaynagi": {
+  "tr": "Fikir, The Block'un 'Net Positions of CME Bitcoin Futures by Trader Category' grafiğine (2018–Aralık 2026) bakılarak ortaya çıktı: iki çizginin yakınsadığı dönemlerin BTC dipleriyle örtüştüğü izlenimi. Yani hipotez verinin görsel hâli görüldükten sonra kuruldu; bu, sonucu iyimser yönde etkileyebilir. CFTC ham verisi kayıttan önce indirilmedi ve hesaplanmadı.",
+  "en": "The idea came from looking at The Block's 'Net Positions of CME Bitcoin Futures by Trader Category' chart (2018–December 2026): the impression that convergence of the two lines coincided with BTC bottoms. The hypothesis was therefore formed after seeing a visual of the data, which may bias results upwards. The raw CFTC data was not downloaded or computed before registration."
+ },
+ "tanim": {
+  "kaynak": "CFTC Commitments of Traders, Traders in Financial Futures (TFF), yalnızca vadeliler (futures only), haftalık. Piyasalar: CME Bitcoin (kod 133741, sözleşme 5 BTC) ve CME Micro Bitcoin (kod 133742, sözleşme 0,1 BTC); pozisyonlar BTC cinsine çevrilip toplanır. Micro sözleşme raporda yoksa yalnızca 133741 kullanılır.",
+  "gosterge": "G = (AM_net − LF_net) / OI. AM_net = Asset Manager long − short; LF_net = Leveraged Funds long − short; OI = toplam açık pozisyon (Open Interest, All). Hepsi BTC cinsinden.",
+  "yayin_gecikmesi": "Rapor salı pozisyonlarını içerir ve cuma yayımlanır; her değer rapor tarihinden 3 gün sonra (cuma) kullanılmaya başlanır ve bir sonraki rapora kadar günlük olarak taşınır.",
+  "sinyal": "S = 1, G kendi önceki 104 haftasının en düşük %20'lik diliminde ise (en az 52 haftalık geçmiş gerekir); aksi hâlde 0.",
+  "skor_bileseni": "G'nin 730 günlük z-skoru, yön −1 (düşük G destekleyici), en az 180 gözlem; v0.1'in üç bileşenine eşit ağırlıkla dördüncü bileşen olarak eklenir.",
+  "motor": "v0.1 ile aynı (çekirdek benzerlik, BW 0.5, SHRINK 8, MIN_TRAIN 365); geçmiş test haftalık adım, 90 ve 30 gün."
+ },
+ "test_plani": {
+  "T1_olay": "S=1 ve S=0 günlerinde sonraki 90 günlük BTC getirisinin ortalaması ve medyanı; fark için 90 günlük bloklarla bootstrap %90 güven aralığı; S=1 dönemlerinin bağımsız olay sayısı (aralarında en az 90 gün olan başlangıçlar).",
+  "T2_model": "v0.4-aday (dört bileşen) ile v0.1'in 90 günlük geçmiş test becerisi (Brier ve RPS, koşulsuz orana göre) karşılaştırılır.",
+  "alt_donemler": "Tüm sonuçlar ayrıca spot ETF öncesi (11 Ocak 2024'ten önce) ve sonrası için ayrı ayrı raporlanır.",
+  "kabul_olcutu": "v0.4-aday, RPS becerisinde v0.1'i hem tüm dönemde hem iki alt dönemin her birinde geçerse aday sayılır ve canlı deftere eklenir (v0.2-aday ile aynı karar kuralı: en az 120 sonuçlanmış gün, iki yarıda da üstünlük). Aksi hâlde reddedilir.",
+  "yetersiz_veri": "S=1 için 3'ten az bağımsız olay varsa T1 'yetersiz veri' olarak raporlanır; hipotez reddedilmiş sayılmaz, ileride yeni veriyle yeniden değerlendirilir.",
+  "tek_deneme": "Test bu tanımla bir kez yapılır ve sonucu ne olursa olsun yayımlanır. Farklı eşik, pencere, gecikme ya da gösterge denemesi yeni bir kayıt gerektirir."
+ },
+ "degismezlik": "Bu dosya yayımlandıktan sonra değiştirilmez; OpenTimestamps ile Bitcoin'e damgalanır."
+}
