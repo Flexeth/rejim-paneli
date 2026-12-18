@@ -1,6 +1,38 @@
 {
  "entries": [
   {
+   "id": "R-005",
+   "date": "2026-12-18",
+   "status": "rejected",
+   "prereg": "data/ledger/onkayit-r005-cftc.json",
+   "tr": {
+    "q": "CME'de hedge fonları ile varlık yöneticilerinin pozisyonları sıfıra yakınsadığında Bitcoin'in sonraki 90 günü daha mı iyi geçiyor?",
+    "result": "Hayır. Desteklenmedi; modele eklenmedi. Yakınsama dönemlerinde sonraki 90 gün ortalamada daha kötü geçti. Eklenince modelin isabeti her dönemde düştü.",
+    "detail": [
+     "Kaynak: CFTC'nin haftalık TFF raporu (CME Bitcoin ve Micro Bitcoin vadelileri, BTC cinsinden). Gösterge: (varlık yöneticileri net − hedge fonları net) ÷ açık pozisyon. Veri cuma yayımlandığı günden itibaren kullanıldı.",
+     "Önkayıt 18 Aralık 2026'da Bitcoin'e damgalandı; test bu tanımla bir kez yapıldı. Fikir The Block'un pozisyon grafiğine bakılarak doğmuştu.",
+     "Yakınsama sinyali varken sonraki 90 günlük getiri ortalaması +%3,9; yokken +%16,3. Fark −12,4 puan (%90 güven aralığı −25 ile +6).",
+     "Spot ETF öncesinde yalnızca 1 olay var: Kasım 2022 dibi (+%56). Grafikte göze çarpan buydu. ETF sonrasında 6 olay var ve ortalama getiri daha düşük (+%0,3'e karşı +%8,4).",
+     "Modele dördüncü bileşen olarak eklenince 90 günlük avantaj (RPS) %9,1'den %4,4'e düştü. ETF öncesinde %11,2'den %8,4'e, sonrasında %5,0'dan −%3,2'ye.",
+     "Olası açıklama: ETF sonrasında basis trade 2025–2026 boyunca kademeli olarak çözüldü ve gösterge düşüş trendi boyunca 'yakınsama' sinyali verdi. Tek bir dip olayı genelleştirilemez.",
+     "Bugün sinyal açık (gösterge 0,25). Bu tek başına bir şey söylemiyor."
+    ]
+   },
+   "en": {
+    "q": "When hedge funds' and asset managers' CME positions converge towards zero, does Bitcoin do better over the next 90 days?",
+    "result": "No. Not supported; not added to the model. Convergence periods were followed by worse 90-day returns on average, and adding it lowered the model's accuracy in every period.",
+    "detail": [
+     "Source: CFTC weekly TFF report (CME Bitcoin and Micro Bitcoin futures, in BTC). Indicator: (asset managers net − leveraged funds net) ÷ open interest, used from its Friday release date.",
+     "Pre-registered and stamped on Bitcoin on 18 December 2026; tested once with that definition. The idea came from looking at The Block's positioning chart.",
+     "Average next-90-day return with the convergence signal on: +3.9%; off: +16.3%. Difference −12.4 points (90% interval −25 to +6).",
+     "Before spot ETFs there is only one event: the November 2022 bottom (+56%), which is what stood out on the chart. After ETFs there are 6 events with lower average returns (+0.3% vs +8.4%).",
+     "Added to the model as a fourth component, the 90-day edge (RPS) fell from 9.1% to 4.4%; pre-ETF from 11.2% to 8.4%, post-ETF from 5.0% to −3.2%.",
+     "Likely explanation: after ETFs the basis trade unwound gradually through 2025–2026, so the indicator flagged 'convergence' throughout a downtrend. A single bottom cannot be generalised.",
+     "The signal is on today (indicator 0.25); on its own this says nothing."
+    ]
+   }
+  },
+  {
    "id": "R-004",
    "date": "2026-12-17",
    "status": "supported",
